@@ -217,7 +217,7 @@ document.querySelector(".tabs").addEventListener("click", (e) => {
 //  FIREBASE LISTENERS — đọc toàn bộ node (không bỏ sót field nào)
 // ============================================================================
 function startListeners() {
-  ["device", "sensors", "solar", "battery", "position"].forEach((k) => {
+  ["device", "sensors", "solar", "battery", "position", "errors"].forEach((k) => {
     onValue(ref(db, DB_ROOT + "/" + k), (s) => {
       D[k] = s.val() || {};
       if (k === "device") {
@@ -229,6 +229,7 @@ function startListeners() {
         if (sig && sig !== lastSig && fresh) { lastSig = sig; sigAt = Date.now(); }
       }
       render();
+      if (k === "errors") renderErrors();
     }, (err) => console.warn("listen", k, err && err.message));
   });
 
@@ -324,6 +325,43 @@ const STATUS_VI = {
   Manual: "Thủ công",
   Held: "Giữ nguyên",
 };
+
+// ============================================================================
+//  MÃ LỖI — đúng logic firmware error_codes.h (A01→F02)
+//  B02 chỉ xét khi TRỜI TỐI (nắng gắt LDR bão hòa 4095 là bình thường, không báo)
+// ============================================================================
+const ERR_DESC = {
+  A01: "Mất I2C INA219-1 (0x40) — đo tấm pin",
+  A02: "Mất I2C INA219-2 (0x41) — đo pin 3S & tải",
+  A03: "Cả 2 INA219 đều không phản hồi",
+  B01: "LDR kẹt ~0 giữa ban ngày (đứt dây/ngắn mạch)",
+  B02: "LDR kịch 4095 khi trời tối (đứt GND/chập 3V3) — nắng gắt là bình thường",
+  C01: "Pin 3S quá thấp (V < 9.6V)",
+  C02: "Pin 3S quá cao (V > 12.8V)",
+  C03: "Quá dòng tải (I_load > 2.5A)",
+  D01: "Panel có áp mà không có dòng sạc, pin chưa đầy",
+  D02: "Áp panel sụt < 5V trong khi LDR báo nắng gắt",
+  E01: "Mất kết nối Wi-Fi (đang retry / phát AP)",
+  E02: "Có Wi-Fi nhưng lỗi đồng bộ Firebase (timeout/HTTP err)",
+  F02: "Đang CONTROL (manual) mà mất mạng > 30s → đã tự về AUTO",
+};
+
+function renderErrors() {
+  const arr = Array.isArray(D.errors) ? D.errors.filter((x) => ERR_DESC[x]) : [];
+  const list = $("errList"), cnt = $("errCount");
+  if (!list || !cnt) return;
+  if (!arr.length) {
+    list.innerHTML = '<div class="mut">Hệ thống hoạt động bình thường — không có mã lỗi nào đang báo.</div>';
+    cnt.textContent = "Không có lỗi";
+    cnt.className = "badge ok";
+    return;
+  }
+  cnt.textContent = arr.length + " lỗi đang báo";
+  cnt.className = "badge bad";
+  list.innerHTML = arr.map((c) =>
+    `<div class="errrow"><span class="code">${c}</span><span class="desc">${ERR_DESC[c]}</span></div>`
+  ).join("");
+}
 
 // ============================================================================
 //  LIGHT DIRECTION — port nguyên LightDirection.java
@@ -1020,9 +1058,9 @@ $("btnManual").addEventListener("click", () => {
 });
 
 $("btnReset").addEventListener("click", () => {
-  $("sldAz").value = 90; $("sldEl").value = 90;
-  $("azVal").textContent = "90°"; $("elVal").textContent = "90°";
-  sendControl({ az: 90, el: 90 });
+  $("sldAz").value = 90; $("sldEl").value = 60;
+  $("azVal").textContent = "90°"; $("elVal").textContent = "60°";
+  sendControl({ az: 90, el: 60 });
 });
 
 // ============================================================================
