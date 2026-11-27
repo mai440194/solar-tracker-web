@@ -199,3 +199,11 @@ color:var(--mut);font-size:13px;cursor:pointer;line-height:1}
 table.hist td.mut{color:var(--mut)}
 table.hist tbody td:only-child{text-align:center;border-right:0}
 table.hist tbody tr:hover{background:var(--field)}
+
+/* ===== Khối mã lỗi (đúng logic firmware A01-F02, B02 chỉ khi trời tối) ===== */
+.ico.r{color:var(--r)}
+.errlist{display:flex;flex-direction:column;gap:6px}
+.errrow{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;background:var(--nobg);border:1px solid rgba(255,80,80,.25)}
+.errrow .code{font-weight:700;color:var(--r);min-width:42px}
+.errrow .desc{flex:1;font-size:13px}
+.errlist .mut{font-size:13px;color:var(--mut)}
