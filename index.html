@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Solar Tracker — ESP32 IoT Dashboard</title>
-  <link rel="stylesheet" href="styles.css?v=22">
+  <link rel="stylesheet" href="styles.css?v=23">
 </head>
 <body>
 
@@ -103,6 +103,15 @@
 
     <div class="card">
       <div class="chart-h">
+        <h2><span class="ico r">⚠</span> Mã lỗi hệ thống (A01 → F02)</h2>
+        <span id="errCount" class="badge ok">Không có lỗi</span>
+      </div>
+      <div id="errList" class="errlist"></div>
+      <div class="hint">Đúng logic firmware: B02 chỉ xét khi trời tối; F02 tự xóa sau thời gian cảnh báo</div>
+    </div>
+
+    <div class="card">
+      <div class="chart-h">
         <h2>Đồ thị theo thời gian</h2>
         <div class="btnrow" id="metricChips">
           <button class="chip on" data-m="sv">Điện áp panel</button>
@@ -125,9 +134,9 @@
         <button id="btnManual" class="chip">Bật chế độ điều khiển thủ công</button>
       </div>
       <div id="manualBox" class="manual-box dim">
-        <div class="sld"><span>Trục xoay (ngang)</span><input type="range" id="sldAz" min="5" max="175" value="90" disabled><b id="azVal">90°</b></div>
-        <div class="sld"><span>Trục nghiêng (dọc)</span><input type="range" id="sldEl" min="30" max="150" value="90" disabled><b id="elVal">90°</b></div>
-        <div class="manual-row"><button id="btnReset" class="chip" disabled>↺ Đặt lại về 90°</button></div>
+        <div class="sld"><span>Trục xoay (ngang)</span><input type="range" id="sldAz" min="0" max="180" value="90" disabled><b id="azVal">90°</b></div>
+        <div class="sld"><span>Trục nghiêng (dọc)</span><input type="range" id="sldEl" min="30" max="120" value="60" disabled><b id="elVal">60°</b></div>
+        <div class="manual-row"><button id="btnReset" class="chip" disabled>↺ Đặt lại về 90° / 60°</button></div>
       </div>
       <div class="sep"></div>
       <div class="ktiles">
@@ -243,6 +252,6 @@
   </div>
 </div>
 
-  <script type="module" src="app.js?v=23"></script>
+  <script type="module" src="app.js?v=24"></script>
 </body>
 </html>
