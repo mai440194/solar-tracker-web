@@ -273,11 +273,6 @@ function render() {
   $("sE").textContent = num(s.energyWh, 1) + " Wh";
   badge("sOk", dv.solarOk, "OK", "Lỗi INA219");
 
-  // --- OUTPUT: tải (INA219-2, node load) ---
-  $("oV").textContent = num(o.voltage, 2) + " V";
-  $("oI").textContent = num(o.current, 3) + " A";
-  $("oP").textContent = num(o.power, 2) + " W";
-
   // --- BATTERY: pin 3S ---
   $("bV").textContent = num(b.voltage, 2) + " V";
   const pctShow = batteryPct(b.percentage);
@@ -286,7 +281,7 @@ function render() {
   $("bI").textContent = num(b.current, 2) + " A";
   $("bOut").textContent = num(o.current, 3) + " A";             // dòng xả thực đo qua tải
   const bVI = (Number(b.voltage) || 0) * (Number(b.current) || 0);
-  $("bPwr").textContent = num(bVI, 2) + " W";                   // P ròng = V x I ròng
+  $("bPwr").textContent = num(bVI, 2) + " W";                   // P = V x I pin
   const chg = b.charging === true;
   const bs = $("bStatus");
   bs.textContent = chg ? "Đang sạc" : "Không sạc";
