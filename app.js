@@ -303,15 +303,12 @@ function render() {
     $("v" + (i + 1)).textContent = v[i];
   }
   if (sn.ldr1 !== undefined) {
-    const mx = Math.max(...v), mn = Math.min(...v);
-    $("ldrDelta").textContent = mx - mn;
     curLight = classifyLight(v[0], v[1], v[2], v[3]);
     setRadarTarget(curLight, p);
     const az = Number(p.azimuth), el = Number(p.elevation);
     $("dirLabel").textContent =
       (isFinite(az) ? "Az " + az.toFixed(1) + "°" : "Az --") +
       (isFinite(el) ? " / El " + el.toFixed(1) + "°" : " / El --");
-    $("dirLabel2").textContent = curLight.label;
   }
 }
 

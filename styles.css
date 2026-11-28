@@ -67,6 +67,11 @@ h2.mt{margin-top:16px}
 .ldr i{display:block;height:10px;background:var(--field);border-radius:99px;overflow:hidden}
 .ldr b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--g),var(--a));transition:width .3s}
 .ldr u{text-decoration:none;color:var(--g);font-weight:600;text-align:right}
+.ldrbig{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;align-items:center}
+.ldrbig .ldr{padding:10px 0;grid-template-columns:44px 1fr 52px}
+.ldrbig .ldr>span{font-size:13px}
+.ldrbig .ldr i{height:18px;border-radius:10px}
+.ldrbig .ldr u{font-size:14px}
 .hint{display:block;color:var(--mut);font-size:11.5px;margin-top:8px}
 
 /* ---------- CHART ---------- */
