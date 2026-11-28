@@ -271,7 +271,6 @@ function render() {
   $("sI").textContent = num(s.current, 3) + " A";
   $("sP").textContent = num(s.power, 2) + " W";
   $("sE").textContent = num(s.energyWh, 1) + " Wh";
-  badge("sOk", dv.solarOk, "OK", "Lỗi INA219");
 
   // --- BATTERY: pin 3S ---
   $("bV").textContent = num(b.voltage, 2) + " V";
