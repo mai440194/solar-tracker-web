@@ -271,6 +271,7 @@ function render() {
   $("sI").textContent = num(s.current, 3) + " A";
   $("sP").textContent = num(s.power, 2) + " W";
   $("sE").textContent = num(s.energyWh, 1) + " Wh";
+  badge("sOk", dv.solarOk, "OK", "Lỗi");
 
   // --- BATTERY: pin 3S ---
   $("bV").textContent = num(b.voltage, 2) + " V";
@@ -282,6 +283,7 @@ function render() {
   $("bPwr").textContent = num(o.power, 2) + " W";
   const chg = b.charging === true;
   const bs = $("bStatus");
+  badge("bOk", dv.batteryOk, "OK", "Lỗi");
   bs.textContent = chg ? "Đang sạc" : "Không sạc";
   bs.className = "badge " + (chg ? "ok" : "warn");
 
