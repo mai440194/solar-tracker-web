@@ -52,9 +52,9 @@
   <!-- ==================== TAB: TỔNG QUAN ==================== -->
   <section id="tab-ov" class="tabpage">
 
-    <div class="grid c3">
+    <div class="grid c4">
       <div class="card">
-        <h2><span class="ico g">☀</span> Tấm pin mặt trời</h2>
+        <h2><span class="ico g">☀</span> Đầu vào — Tấm pin (INPUT)</h2>
         <div class="kpi"><span>Điện áp</span><b id="sV">-- V</b></div>
         <div class="kpi"><span>Dòng điện</span><b id="sI">-- A</b></div>
         <div class="kpi"><span>Công suất</span><b id="sP">-- W</b></div>
@@ -63,11 +63,21 @@
       </div>
 
       <div class="card">
-        <h2><span class="ico g">🔋</span> Pin lưu trữ</h2>
+        <h2><span class="ico c">⚡</span> Đầu ra — Tải (OUTPUT)</h2>
+        <div class="kpi"><span>Điện áp</span><b id="oV">-- V</b></div>
+        <div class="kpi"><span>Dòng điện</span><b id="oI">-- A</b></div>
+        <div class="kpi"><span>Công suất</span><b id="oP">-- W</b></div>
+        <div class="hint">Đo bởi INA219-2 (node <code>load</code>) — nhánh tải sau pin</div>
+      </div>
+
+      <div class="card">
+        <h2><span class="ico g">🔋</span> Pin lưu trữ (BATTERY)</h2>
         <div class="kpi"><span>Điện áp</span><b id="bV">-- V</b></div>
         <div class="kpi"><span>Dung lượng</span><b id="bPct">-- %</b></div>
         <div class="bar"><i id="bBar"></i></div>
-        <div class="kpi"><span>Dòng sạc / xả</span><b id="bI">-- A</b></div>
+        <div class="kpi"><span>Dòng sạc / xả (ròng)</span><b id="bI">-- A</b></div>
+        <div class="kpi"><span>Dòng xả (output)</span><b id="bOut">-- A</b></div>
+        <div class="kpi"><span>Công suất pin (ròng)</span><b id="bPwr">-- W</b></div>
         <div class="kpi"><span>Đang sạc</span><b id="bStatus" class="badge">--</b></div>
       </div>
 
@@ -252,6 +262,6 @@
   </div>
 </div>
 
-  <script type="module" src="app.js?v=24"></script>
+  <script type="module" src="app.js?v=25"></script>
 </body>
 </html>

@@ -47,7 +47,7 @@ function fit(cv, cssH) {
 }
 
 // ---------------------------------------------------------------- state
-const D = { device: {}, sensors: {}, solar: {}, battery: {}, position: {}, control: {} };
+const D = { device: {}, sensors: {}, solar: {}, load: {}, battery: {}, position: {}, control: {} };
 let started = false, lastSig = -1, sigAt = 0, t0 = Date.now();
 let curLight = null;
 
@@ -64,7 +64,7 @@ const OCV_VT = [3.20, 3.40, 3.55, 3.62, 3.66, 3.70, 3.75, 3.80, 3.85, 3.92, 4.00
 const OCV_PC = [0, 7, 15, 24, 32, 42, 52, 62, 70, 78, 85, 92, 100];
 
 function ocvPercent(blockV) {
-  const cell = clamp(blockV / 2, 3.20, 4.20); // pin 2S -> đổi về thang 1 cell của bảng
+  const cell = clamp(blockV / 3, 3.20, 4.20); // pin 3S (BAT_CELLS=3) -> đổi về thang 1 cell của bảng
   for (let i = 0; i < OCV_VT.length - 1; i++) {
     if (cell <= OCV_VT[i + 1])
       return OCV_PC[i] + (OCV_PC[i + 1] - OCV_PC[i]) * (cell - OCV_VT[i]) / (OCV_VT[i + 1] - OCV_VT[i]);
@@ -93,7 +93,7 @@ function batIsResting() {
   return b.charging !== true                     // không sạc
       && (Number(s.power) || 0) < 0.05           // panel gần như không phát
       && REST_STATUS[st] === 1                   // servo đứng yên
-      && v > 5 && v < 9;                         // áp khối 2S hợp lệ
+      && v > 9 && v < 13;                        // áp khối 3S hợp lệ (9.6-12.6V)
 }
 
 // Gom mẫu khi pin nghỉ -> chốt % OCV. Gọi mỗi giây (kể cả khi không có gói tin mới).
@@ -217,7 +217,7 @@ document.querySelector(".tabs").addEventListener("click", (e) => {
 //  FIREBASE LISTENERS — đọc toàn bộ node (không bỏ sót field nào)
 // ============================================================================
 function startListeners() {
-  ["device", "sensors", "solar", "battery", "position", "errors"].forEach((k) => {
+  ["device", "sensors", "solar", "load", "battery", "position", "errors"].forEach((k) => {
     onValue(ref(db, DB_ROOT + "/" + k), (s) => {
       D[k] = s.val() || {};
       if (k === "device") {
@@ -264,19 +264,29 @@ function startListeners() {
 //  RENDER LIVE
 // ============================================================================
 function render() {
-  const s = D.solar, b = D.battery, dv = D.device, sn = D.sensors, p = D.position;
+  const s = D.solar, o = D.load, b = D.battery, dv = D.device, sn = D.sensors, p = D.position;
 
+  // --- INPUT: tấm pin ---
   $("sV").textContent = num(s.voltage, 2) + " V";
   $("sI").textContent = num(s.current, 3) + " A";
   $("sP").textContent = num(s.power, 2) + " W";
   $("sE").textContent = num(s.energyWh, 1) + " Wh";
   badge("sOk", dv.solarOk, "OK", "Lỗi INA219");
 
+  // --- OUTPUT: tải (INA219-2, node load) ---
+  $("oV").textContent = num(o.voltage, 2) + " V";
+  $("oI").textContent = num(o.current, 3) + " A";
+  $("oP").textContent = num(o.power, 2) + " W";
+
+  // --- BATTERY: pin 3S ---
   $("bV").textContent = num(b.voltage, 2) + " V";
   const pctShow = batteryPct(b.percentage);
   $("bPct").textContent = pctShow === null ? "-- %" : pctShow + " %";
   $("bBar").style.width = clamp(pctShow === null ? 0 : pctShow, 0, 100) + "%";
   $("bI").textContent = num(b.current, 2) + " A";
+  $("bOut").textContent = num(o.current, 3) + " A";             // dòng xả thực đo qua tải
+  const bVI = (Number(b.voltage) || 0) * (Number(b.current) || 0);
+  $("bPwr").textContent = num(bVI, 2) + " W";                   // P ròng = V x I ròng
   const chg = b.charging === true;
   const bs = $("bStatus");
   bs.textContent = chg ? "Đang sạc" : "Không sạc";
@@ -301,8 +311,11 @@ function render() {
     const mx = Math.max(...v), mn = Math.min(...v);
     $("ldrDelta").textContent = mx - mn;
     curLight = classifyLight(v[0], v[1], v[2], v[3]);
-    setRadarTarget(curLight);
-    $("dirLabel").textContent = curLight.label;
+    setRadarTarget(curLight, p);
+    const az = Number(p.azimuth), el = Number(p.elevation);
+    $("dirLabel").textContent =
+      (isFinite(az) ? "Az " + az.toFixed(1) + "°" : "Az --") +
+      (isFinite(el) ? " / El " + el.toFixed(1) + "°" : " / El --");
     $("dirLabel2").textContent = curLight.label;
   }
 }
@@ -336,8 +349,6 @@ const ERR_DESC = {
   A03: "Cả 2 INA219 đều không phản hồi",
   B01: "LDR kẹt ~0 giữa ban ngày (đứt dây/ngắn mạch)",
   B02: "LDR kịch 4095 khi trời tối (đứt GND/chập 3V3) — nắng gắt là bình thường",
-  C01: "Pin 3S quá thấp (V < 9.6V)",
-  C02: "Pin 3S quá cao (V > 12.8V)",
   C03: "Quá dòng tải (I_load > 2.5A)",
   D01: "Panel có áp mà không có dòng sạc, pin chưa đầy",
   D02: "Áp panel sụt < 5V trong khi LDR báo nắng gắt",
@@ -416,12 +427,21 @@ function isHot(L, i) {
 const R = { cx: 0, cy: 0, ca: 0, ci: 0, fx: 0, fy: 0, fa: 0, fi: 0, tx: 0, ty: 0, ta: 0, ti: 0, t0: 0, anim: false };
 let loopOn = false;
 
-function setRadarTarget(c) {
+function setRadarTarget(c, pos) {
   const tA = c.type === "NIGHT" ? 0 : 1;
   const ti = clamp((c.peak || 0) / 4095, 0, 1);
-  if (tA === R.ta && c.x === R.tx && c.y === R.ty && Math.abs(ti - R.ti) < 0.004) return;
+  // Vị trí chấm theo GÓC TELEMTRY (không theo phân loại LDR):
+  //   x = sin(az-90): az=0 -> -1 (cạnh trái), 90 -> 0, 180 -> +1 (cạnh phải)
+  //   y = (el-90)/30 kẹp ±1: el=60 -> -1 (cạnh dưới), 120 -> +1 (cạnh trên)
+  const az = Number(pos && pos.azimuth), el = Number(pos && pos.elevation);
+  let x = c.x, y = c.y;
+  if (isFinite(az) && isFinite(el)) {
+    x = Math.sin((az - 90) * Math.PI / 180);
+    y = clamp((el - 90) / 30, -1, 1);
+  }
+  if (tA === R.ta && x === R.tx && y === R.ty && Math.abs(ti - R.ti) < 0.004) return;
   R.fx = R.cx; R.fy = R.cy; R.fa = R.ca; R.fi = R.ci;
-  R.tx = c.x; R.ty = c.y; R.ta = tA; R.ti = ti;
+  R.tx = x; R.ty = y; R.ta = tA; R.ti = ti;
   R.t0 = performance.now(); R.anim = true;
   if (!loopOn) { loopOn = true; requestAnimationFrame(radarTick); }
 }
@@ -534,10 +554,10 @@ function drawRadar() {
     ctx.fillText(String(i + 1), mx, my + 0.5);
   }
 
-  // chấm hướng sáng + quầng
+  // chấm hướng sáng + quầng — đặt tại mép vòng ngoài (ringR) theo vị trí az/el
   if (R.ca > 0.02) {
-    const dx = cx + R.cx * anchor;
-    const dy = cy - R.cy * anchor;
+    const dx = cx + R.cx * ringR;
+    const dy = cy - R.cy * ringR;
     const dotR = side * 0.048;
     const glowR = dotR * (1.7 + 1.8 * R.ci);
     const ga = (R.ca * (40 + 110 * R.ci)) / 255;
