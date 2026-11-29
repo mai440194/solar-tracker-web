@@ -423,12 +423,12 @@ function setRadarTarget(c, pos) {
   const tA = c.type === "NIGHT" ? 0 : 1;
   const ti = clamp((c.peak || 0) / 4095, 0, 1);
   // Vị trí chấm theo GÓC TELEMTRY (không theo phân loại LDR):
-  //   x = sin(az-90): az=0 -> -1 (cạnh trái), 90 -> 0, 180 -> +1 (cạnh phải)
+  //   x = sin(90-az): az=0 -> +1 (cạnh PHẢI — khớp thực tế servo), 90 -> 0, 180 -> -1 (cạnh trái)
   //   y = (el-90)/30 kẹp ±1: el=60 -> -1 (cạnh dưới), 120 -> +1 (cạnh trên)
   const az = Number(pos && pos.azimuth), el = Number(pos && pos.elevation);
   let x = c.x, y = c.y;
   if (isFinite(az) && isFinite(el)) {
-    x = Math.sin((az - 90) * Math.PI / 180);
+    x = Math.sin((90 - az) * Math.PI / 180);
     y = clamp((el - 90) / 30, -1, 1);
   }
   if (tA === R.ta && x === R.tx && y === R.ty && Math.abs(ti - R.ti) < 0.004) return;
