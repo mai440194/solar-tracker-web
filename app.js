@@ -431,6 +431,9 @@ function setRadarTarget(c, pos) {
     x = Math.sin((90 - az) * Math.PI / 180);
     y = clamp((el - 90) / 30, -1, 1);
   }
+  // Giữ chấm LUÔN trong vòng tròn radar: kẹp vector (x,y) về độ dài <= 1
+  const len = Math.hypot(x, y);
+  if (len > 1) { x /= len; y /= len; }
   if (tA === R.ta && x === R.tx && y === R.ty && Math.abs(ti - R.ti) < 0.004) return;
   R.fx = R.cx; R.fy = R.cy; R.fa = R.ca; R.fi = R.ci;
   R.tx = x; R.ty = y; R.ta = tA; R.ti = ti;
